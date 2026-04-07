@@ -48,6 +48,11 @@ from models.common import (
     GhostBottleneck,
     GhostConv,
     Proto,
+    CoordAtt,
+    BiFPN_Concat2,
+    BiFPN_Concat3,
+    GhostBottleneckCA,
+    C3CAGhost,
 )
 from models.experimental import MixConv2d
 from utils.autoanchor import check_anchor_order
@@ -421,18 +426,20 @@ def parse_model(d, ch):
             nn.ConvTranspose2d,
             DWConvTranspose2d,
             C3x,
+            C3CAGhost,
+            CoordAtt,
         }:
             c1, c2 = ch[f], args[0]
             if c2 != no:  # if not output
                 c2 = make_divisible(c2 * gw, ch_mul)
 
             args = [c1, c2, *args[1:]]
-            if m in {BottleneckCSP, C3, C3TR, C3Ghost, C3x}:
+            if m in {BottleneckCSP, C3, C3TR, C3Ghost, C3x, C3CAGhost}:
                 args.insert(2, n)  # number of repeats
                 n = 1
         elif m is nn.BatchNorm2d:
             args = [ch[f]]
-        elif m is Concat:
+        elif m in {Concat, BiFPN_Concat2, BiFPN_Concat3}:
             c2 = sum(ch[x] for x in f)
         # TODO: channel, gw, gd
         elif m in {Detect, Segment}:
